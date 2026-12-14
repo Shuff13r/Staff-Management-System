@@ -1,0 +1,98 @@
+﻿@{
+	ViewData["Title"] = "OpsDesk — Sign In";
+	bool adminOnly = ViewBag.AdminOnly == true;
+}
+
+<style>
+	body {
+		background-color: #f1f5f9;
+		color: #0f172a;
+	}
+
+	.ops-auth-card {
+		max-width: 440px;
+		margin: 4rem auto;
+		background: #ffffff;
+		border: 1px solid #e2e8f0;
+		border-radius: 12px;
+		box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+		overflow: hidden;
+	}
+
+	.ops-auth-header {
+		background-color: #0f172a;
+		color: #f1f5f9;
+		padding: 1.5rem 1.75rem;
+	}
+
+	.ops-btn-navy {
+		background-color: #0f172a;
+		color: #ffffff;
+		border: none;
+	}
+
+		.ops-btn-navy:hover {
+			background-color: #1e293b;
+			color: #ffffff;
+		}
+</style>
+
+<div class="ops-auth-card">
+	<div class="ops-auth-header">
+		<div class="d-flex justify-content-between align-items-center">
+			<div>
+				<h4 class="mb-1 fw-bold">OpsDesk</h4>
+				<small class="text-secondary">
+					@(adminOnly ? "Administrator Portal Sign-In" : "Workspace & Directory Sign-In")
+				</small>
+			</div>
+			<span class="badge @(adminOnly ? "bg-warning text-dark" : "bg-secondary")">
+				@(adminOnly ? "ADMIN LOGIN" : "PORTAL")
+			</span>
+		</div>
+	</div>
+
+	<div class="p-4">
+		<div class="btn-group w-100 mb-3" role="group">
+			<a asp-action="Login" asp-route-adminOnly="false"
+			   class="btn btn-sm @(!adminOnly ? "ops-btn-navy" : "btn-outline-secondary")">
+				Member Login
+			</a>
+			<a asp-action="Login" asp-route-adminOnly="true"
+			   class="btn btn-sm @(adminOnly ? "ops-btn-navy" : "btn-outline-secondary")">
+				Admin Login
+			</a>
+		</div>
+
+		@if (ViewBag.Error != null)
+		{
+			<div class="alert alert-danger py-2 small">@ViewBag.Error</div>
+		}
+
+		<form asp-action="Login" method="post">
+			@Html.AntiForgeryToken()
+			<input type="hidden" name="requireAdmin" value="@(adminOnly ? "true" : "false")" />
+
+			<div class="mb-3">
+				<label class="form-label fw-semibold small">Email Address</label>
+				<input type="email" name="email" class="form-control" required placeholder="name@company.com" />
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label fw-semibold small">Password</label>
+				<input type="password" name="password" class="form-control" required placeholder="••••••••" />
+			</div>
+
+			<button type="submit" class="btn ops-btn-navy w-100 py-2 fw-semibold">
+				@(adminOnly ? "Sign In as Admin" : "Sign In")
+			</button>
+		</form>
+
+		<div class="text-center mt-3 small">
+			<span class="text-muted">Need an account?</span>
+			<a asp-action="Register" class="fw-semibold text-decoration-none" style="color: #0f172a;">
+				Create Account
+			</a>
+		</div>
+	</div>
+</div>

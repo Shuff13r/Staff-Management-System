@@ -1,0 +1,172 @@
+﻿@model IEnumerable<UserApplication.Models.User>
+@{
+	ViewData["Title"] = "OpsDesk — Directory & Workspaces";
+	bool isAdmin = ViewBag.IsAdmin == true;
+	string currentUserId = ViewBag.CurrentUserId as string ?? string.Empty;
+	string searchQuery = ViewBag.SearchQuery as string ?? string.Empty;
+}
+
+<style>
+	body {
+		background-color: #f1f5f9;
+		color: #0f172a;
+	}
+
+	.ops-banner {
+		background-color: #0f172a;
+		color: #f1f5f9;
+		border-radius: 12px;
+		padding: 1.25rem 1.5rem;
+	}
+
+	.ops-card {
+		background: #ffffff;
+		border: 1px solid #e2e8f0;
+		border-radius: 12px;
+		box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+	}
+
+	.ops-btn-navy {
+		background-color: #0f172a;
+		color: #ffffff;
+		border: none;
+	}
+
+		.ops-btn-navy:hover {
+			background-color: #1e293b;
+			color: #ffffff;
+		}
+</style>
+
+<div class="container py-4">
+	<div class="ops-banner d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+		<div>
+			<h3 class="mb-1 fw-bold">
+				@(isAdmin ? "OpsDesk — Employee Directory" : "OpsDesk — My Workspace Record")
+			</h3>
+			<small class="text-secondary">
+				@(isAdmin
+				? "View employee dashboards, edit staff records, or manage accounts."
+				: "Open your dashboard to track tasks and progress.")
+			</small>
+		</div>
+
+		<div class="d-flex align-items-center gap-2">
+			@if (isAdmin)
+			{
+				<a asp-action="Create" class="btn btn-light btn-sm fw-semibold">+ Add Employee</a>
+			}
+			<form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+				@Html.AntiForgeryToken()
+				<button type="submit" class="btn btn-outline-light btn-sm">Sign Out</button>
+			</form>
+		</div>
+	</div>
+
+	@if (TempData["SuccessMessage"] != null)
+	{
+		<div class="alert alert-success">@TempData["SuccessMessage"]</div>
+	}
+	@if (TempData["ErrorMessage"] != null)
+	{
+		<div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+	}
+
+	<div class="ops-card p-3">
+		@if (isAdmin)
+		{
+			<form asp-action="Index" method="get" class="row g-2 align-items-center mb-3">
+				<div class="col-md-6 col-lg-5">
+					<input type="text"
+						   name="searchQuery"
+						   value="@searchQuery"
+						   class="form-control form-control-sm"
+						   placeholder="Search by name, email, or role..." />
+				</div>
+				<div class="col-auto">
+					<button type="submit" class="btn btn-sm ops-btn-navy fw-semibold px-3">
+						Search
+					</button>
+					@if (!string.IsNullOrWhiteSpace(searchQuery))
+					{
+						<a asp-action="Index" class="btn btn-sm btn-outline-secondary ms-1">
+							Clear
+						</a>
+					}
+				</div>
+				<div class="col-md text-md-end small text-muted">
+					Showing @Model.Count() @(Model.Count() == 1 ? "record" : "records")
+				</div>
+			</form>
+		}
+
+		<div class="table-responsive">
+			<table class="table align-middle mb-0">
+				<thead class="table-light">
+					<tr>
+						<th>Name</th>
+						<th>Email</th>
+						<th>Role</th>
+						<th class="text-end">Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					@if (!Model.Any())
+					{
+						<tr>
+							<td colspan="4" class="text-center text-muted py-4">
+								No employee records matched "@searchQuery".
+							</td>
+						</tr>
+					}
+					else
+					{
+						@foreach (var item in Model)
+						{
+							bool isSelf = item.Id == currentUserId;
+							<tr>
+								<td class="fw-semibold">@item.Name</td>
+								<td>@item.Email</td>
+								<td>
+									<span class="badge @(item.Role == "Admin" ? "bg-dark" : "bg-secondary")">
+										@item.Role
+									</span>
+								</td>
+								<td class="text-end">
+									<a asp-action="Details" asp-route-id="@item.Id"
+									   class="btn btn-sm ops-btn-navy">
+										Details
+									</a>
+
+									@if (isAdmin && !isSelf)
+									{
+										<a asp-action="Edit" asp-route-id="@item.Id"
+										   class="btn btn-sm btn-outline-secondary ms-1">
+											Edit
+										</a>
+										<a asp-action="Delete" asp-route-id="@item.Id"
+										   class="btn btn-sm btn-outline-danger ms-1">
+											Delete
+										</a>
+									}
+									else if (!isAdmin && isSelf)
+									{
+										<!-- Employees have Details and Delete only (no Edit button) -->
+										<a asp-action="Delete" asp-route-id="@item.Id"
+										   class="btn btn-sm btn-outline-danger ms-1">
+											Delete
+										</a>
+									}
+									else if (isAdmin && isSelf)
+									{
+										<span class="badge bg-light text-dark border ms-1">Active Admin</span>
+									}
+								</td>
+							</tr>
+						}
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>

@@ -1,0 +1,189 @@
+﻿@model UserApplication.Models.User
+@{
+	
+	ViewData["Title"] = "Create User — Company Portal";
+}
+
+<div class="company-crud-page">
+	<div class="company-crud-card company-crud-narrow">
+		<div class="company-crud-header">
+			<span class="company-badge">User Administration</span>
+			<h1>Create User</h1>
+			<p>Add a new employee record to the system</p>
+		</div>
+
+		<form asp-action="Create" method="post" novalidate>
+			@Html.AntiForgeryToken()
+			<div asp-validation-summary="ModelOnly" class="company-alert-error"></div>
+			<div class="company-field">
+				<label asp-for="Name">Full Name</label>
+				<input asp-for="Name" type="text" placeholder="Enter full name" />
+				<span asp-validation-for="Name" class="company-field-error"></span>
+			</div>
+			<div class="company-field">
+				<label asp-for="Email">Email</label>
+				<input asp-for="Email" type="email" placeholder="name@company.com" />
+				<span asp-validation-for="Email" class="company-field-error"></span>
+			</div>
+
+			<div class="company-field">
+				<label asp-for="Password">Password</label>
+				<input asp-for="Password" type="password" placeholder="Enter initial password" />
+				<span asp-validation-for="Password" class="company-field-error"></span>
+			</div>
+
+			<div class="company-form-actions">
+				<button type="submit" class="company-btn company-btn-primary">Save User</button>
+				<a asp-action="Index" class="company-btn company-btn-secondary">Back to List</a>
+			</div>
+		</form>
+	</div>
+</div>
+
+<style>
+	.company-crud-page {
+		padding: 1.5rem 0.5rem;
+		background-color: #f1f5f9;
+		border-radius: 10px;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	}
+
+	.company-crud-card {
+		background-color: #ffffff;
+		border: 1px solid #cbd5e1;
+		border-top: 4px solid #0f172a;
+		border-radius: 8px;
+		padding: 1.75rem 2rem;
+		box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+	}
+
+	.company-crud-narrow {
+		max-width: 540px;
+		margin: 0 auto;
+	}
+
+	.company-crud-header {
+		margin-bottom: 1.5rem;
+	}
+
+	.company-badge {
+		display: inline-block;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: #1e3a8a;
+		background-color: #eff6ff;
+		border: 1px solid #bfdbfe;
+		padding: 0.25rem 0.6rem;
+		border-radius: 4px;
+		margin-bottom: 0.65rem;
+	}
+
+	.company-crud-header h1 {
+		margin: 0 0 0.25rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+		color: #0f172a;
+	}
+
+	.company-crud-header p {
+		margin: 0;
+		font-size: 0.9rem;
+		color: #64748b;
+	}
+
+	.company-field {
+		margin-bottom: 1.15rem;
+	}
+
+		.company-field label {
+			display: block;
+			font-size: 0.85rem;
+			font-weight: 600;
+			color: #1e293b;
+			margin-bottom: 0.35rem;
+		}
+
+		.company-field input {
+			width: 100%;
+			padding: 0.62rem 0.78rem;
+			font-size: 0.95rem;
+			color: #0f172a;
+			background-color: #ffffff;
+			border: 1px solid #cbd5e1;
+			border-radius: 6px;
+			box-sizing: border-box;
+		}
+
+			.company-field input:focus {
+				outline: none;
+				border-color: #1d4ed8;
+				box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+			}
+
+	.company-field-error {
+		display: block;
+		margin-top: 0.3rem;
+		font-size: 0.8rem;
+		color: #b91c1c;
+	}
+
+	.company-alert-error {
+		font-size: 0.85rem;
+		color: #b91c1c;
+		background-color: #fef2f2;
+		border: 1px solid #fecaca;
+		border-radius: 6px;
+		padding: 0.6rem 0.75rem;
+		margin-bottom: 1rem;
+	}
+
+		.company-alert-error:empty {
+			display: none;
+		}
+
+	.company-form-actions {
+		display: flex;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+	}
+
+	.company-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.62rem 1.1rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		border-radius: 6px;
+		text-decoration: none;
+		border: 1px solid transparent;
+		cursor: pointer;
+	}
+
+	.company-btn-primary {
+		color: #ffffff;
+		background-color: #0f172a;
+	}
+
+		.company-btn-primary:hover {
+			background-color: #1e293b;
+			color: #ffffff;
+		}
+
+	.company-btn-secondary {
+		color: #334155;
+		background-color: #f8fafc;
+		border-color: #cbd5e1;
+	}
+
+		.company-btn-secondary:hover {
+			background-color: #e2e8f0;
+			color: #0f172a;
+		}
+</style>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,219 @@
+﻿@model UserApplication.Models.UserWorkspaceViewModel
+@{
+	ViewData["Title"] = $"OpsDesk — {Model.User.Name} Dashboard";
+	bool isAdmin = ViewBag.IsAdmin == true;
+
+	int totalTasks = Model.Tasks.Count;
+	int completedTasks = Model.Tasks.Count(t => t.Status == "Completed");
+	int inProgressTasks = Model.Tasks.Count(t => t.Status == "In Progress");
+	int pendingTasks = Model.Tasks.Count(t => t.Status == "Pending");
+	int completionPct = totalTasks > 0 ? (int)Math.Round((double)completedTasks / totalTasks * 100) : 0;
+}
+
+<style>
+	body {
+		background-color: #f1f5f9;
+		color: #0f172a;
+	}
+
+	.ops-header-card {
+		background-color: #0f172a;
+		color: #f1f5f9;
+		border-radius: 12px;
+		padding: 1.5rem;
+	}
+
+	.ops-surface {
+		background: #ffffff;
+		border: 1px solid #e2e8f0;
+		border-radius: 12px;
+		box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+	}
+
+	.ops-btn-navy {
+		background-color: #0f172a;
+		color: #ffffff;
+		border: none;
+	}
+
+		.ops-btn-navy:hover {
+			background-color: #1e293b;
+			color: #ffffff;
+		}
+</style>
+
+<div class="container py-4">
+	<div class="ops-header-card d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+		<div>
+			<div class="d-flex align-items-center gap-2 mb-1">
+				<h3 class="mb-0 fw-bold">@Model.User.Name</h3>
+				<span class="badge bg-secondary">@Model.User.Role</span>
+				@if (isAdmin)
+				{
+					<span class="badge bg-info text-dark">Admin View (Read-Only Profile)</span>
+				}
+			</div>
+			<div class="text-secondary small">@Model.User.Email</div>
+		</div>
+
+		<a asp-action="Index" class="btn btn-outline-light btn-sm">Back to Directory</a>
+	</div>
+
+	@if (TempData["SuccessMessage"] != null)
+	{
+		<div class="alert alert-success">@TempData["SuccessMessage"]</div>
+	}
+	@if (TempData["ErrorMessage"] != null)
+	{
+		<div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+	}
+
+	<div class="row g-3 mb-4">
+		<div class="col-6 col-md-3">
+			<div class="ops-surface p-3">
+				<div class="text-muted small">Total Tasks</div>
+				<div class="fs-4 fw-bold">@totalTasks</div>
+			</div>
+		</div>
+		<div class="col-6 col-md-3">
+			<div class="ops-surface p-3">
+				<div class="text-muted small">In Progress</div>
+				<div class="fs-4 fw-bold">@inProgressTasks</div>
+			</div>
+		</div>
+		<div class="col-6 col-md-3">
+			<div class="ops-surface p-3">
+				<div class="text-muted small">Pending</div>
+				<div class="fs-4 fw-bold">@pendingTasks</div>
+			</div>
+		</div>
+		<div class="col-6 col-md-3">
+			<div class="ops-surface p-3">
+				<div class="text-muted small">Completion</div>
+				<div class="fs-4 fw-bold">@completionPct%</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="ops-surface p-3 mb-4">
+		<div class="d-flex justify-content-between small fw-semibold mb-1">
+			<span>Workspace Completion Progress</span>
+			<span>@completedTasks of @totalTasks completed (@completionPct%)</span>
+		</div>
+		<div class="progress" style="height: 10px;">
+			<div class="progress-bar" role="progressbar"
+				 style="width: @completionPct%; background-color: #0f172a;"
+				 aria-valuenow="@completionPct" aria-valuemin="0" aria-valuemax="100"></div>
+		</div>
+	</div>
+
+	<div class="row g-4">
+		<div class="col-lg-4">
+			<div class="ops-surface p-4">
+				<h5 class="fw-bold mb-3">Assign Task</h5>
+				<form asp-action="AssignTask" method="post">
+					@Html.AntiForgeryToken()
+					<input type="hidden" name="userId" value="@Model.User.Id" />
+
+					<div class="mb-3">
+						<label class="form-label small fw-semibold">Title</label>
+						<input type="text" name="title" class="form-control" required placeholder="Deliverable title" />
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label small fw-semibold">Department</label>
+						<select name="department" class="form-select">
+							<option value="Operations">Operations</option>
+							<option value="Engineering">Engineering</option>
+							<option value="Finance">Finance</option>
+							<option value="HR & Compliance">HR &amp; Compliance</option>
+						</select>
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label small fw-semibold">Priority</label>
+						<select name="priority" class="form-select">
+							<option value="Low">Low</option>
+							<option value="Medium" selected>Medium</option>
+							<option value="High">High</option>
+						</select>
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label small fw-semibold">Due Date</label>
+						<input type="date" name="dueDate" class="form-control"
+							   value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" />
+					</div>
+
+					<button type="submit" class="btn ops-btn-navy w-100">Assign Task</button>
+				</form>
+			</div>
+		</div>
+
+		<div class="col-lg-8">
+			<div class="ops-surface p-4">
+				<h5 class="fw-bold mb-3">Assigned Tasks</h5>
+
+				@if (!Model.Tasks.Any())
+				{
+					<p class="text-muted mb-0">No tasks assigned to this workspace yet.</p>
+				}
+				else
+				{
+					<div class="table-responsive">
+						<table class="table align-middle mb-0">
+							<thead class="table-light">
+								<tr>
+									<th>Task</th>
+									<th>Department</th>
+									<th>Priority</th>
+									<th>Due</th>
+									<th>Status</th>
+									<th class="text-end">Controls</th>
+								</tr>
+							</thead>
+							<tbody>
+								@foreach (var task in Model.Tasks)
+								{
+									<tr>
+										<td class="fw-semibold">@task.Title</td>
+										<td>@task.Department</td>
+										<td>@task.Priority</td>
+										<td>@task.DueDate.ToString("yyyy-MM-dd")</td>
+										<td>
+											<span class="badge @(task.Status == "Completed" ? "bg-success" : task.Status == "In Progress" ? "bg-primary" : "bg-secondary")">
+												@task.Status
+											</span>
+										</td>
+										<td class="text-end">
+											<form asp-action="UpdateTaskStatus" method="post" class="d-inline">
+												@Html.AntiForgeryToken()
+												<input type="hidden" name="taskId" value="@task.Id" />
+												<input type="hidden" name="userId" value="@Model.User.Id" />
+												<input type="hidden" name="status"
+													   value="@(task.Status == "Pending" ? "In Progress" : "Completed")" />
+												@if (task.Status != "Completed")
+												{
+													<button type="submit" class="btn btn-sm ops-btn-navy">
+														@(task.Status == "Pending" ? "Start" : "Complete")
+													</button>
+												}
+											</form>
+
+											<form asp-action="DeleteTask" method="post" class="d-inline ms-1">
+												@Html.AntiForgeryToken()
+												<input type="hidden" name="taskId" value="@task.Id" />
+												<input type="hidden" name="userId" value="@Model.User.Id" />
+												<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+											</form>
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+</div>

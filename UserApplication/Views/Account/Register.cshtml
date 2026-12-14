@@ -1,0 +1,101 @@
+﻿@{
+	ViewData["Title"] = "OpsDesk — Create Account";
+	bool isFirstAccount = ViewBag.IsFirstAccount == true;
+}
+
+<style>
+	body {
+		background-color: #f1f5f9;
+		color: #0f172a;
+	}
+
+	.ops-auth-card {
+		max-width: 440px;
+		margin: 3.5rem auto;
+		background: #ffffff;
+		border: 1px solid #e2e8f0;
+		border-radius: 12px;
+		box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+		overflow: hidden;
+	}
+
+	.ops-auth-header {
+		background-color: #0f172a;
+		color: #f1f5f9;
+		padding: 1.5rem 1.75rem;
+	}
+
+	.ops-btn-navy {
+		background-color: #0f172a;
+		color: #ffffff;
+		border: none;
+	}
+
+		.ops-btn-navy:hover {
+			background-color: #1e293b;
+			color: #ffffff;
+		}
+</style>
+
+<div class="ops-auth-card">
+	<div class="ops-auth-header">
+		<div class="d-flex justify-content-between align-items-center">
+			<div>
+				<h4 class="mb-1 fw-bold">OpsDesk</h4>
+				<small class="text-secondary">Create Your Workspace Account</small>
+			</div>
+			<span class="badge @(isFirstAccount ? "bg-warning text-dark" : "bg-secondary")">
+				@(isFirstAccount ? "INITIAL ADMIN" : "NEW ACCOUNT")
+			</span>
+		</div>
+	</div>
+
+	<div class="p-4">
+		@if (isFirstAccount)
+		{
+			<div class="alert alert-info py-2 small">
+				No Admin exists yet—this first account will be created with <strong>Admin</strong> access.
+			</div>
+		}
+
+		@if (ViewBag.Error != null)
+		{
+			<div class="alert alert-danger py-2 small">@ViewBag.Error</div>
+		}
+
+		<form asp-action="Register" method="post">
+			@Html.AntiForgeryToken()
+
+			<div class="mb-3">
+				<label class="form-label fw-semibold small">Full Name</label>
+				<input type="text" name="name" class="form-control" required placeholder="Alex Morgan" />
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label fw-semibold small">Email Address</label>
+				<input type="email" name="email" class="form-control" required placeholder="name@company.com" />
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label fw-semibold small">Password</label>
+				<input type="password" name="password" class="form-control" required placeholder="Create a password" />
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label fw-semibold small">Confirm Password</label>
+				<input type="password" name="confirmPassword" class="form-control" required placeholder="Repeat password" />
+			</div>
+
+			<button type="submit" class="btn ops-btn-navy w-100 py-2 fw-semibold">
+				Create Account
+			</button>
+		</form>
+
+		<div class="text-center mt-3 small">
+			<span class="text-muted">Already have an account?</span>
+			<a asp-action="Login" class="fw-semibold text-decoration-none" style="color: #0f172a;">
+				Sign In
+			</a>
+		</div>
+	</div>
+</div>

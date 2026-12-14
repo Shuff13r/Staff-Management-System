@@ -1,0 +1,541 @@
+﻿@using System.Security.Claims
+@{
+	bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+	bool isAdmin = User.IsInRole("Admin");
+	string userName = User.Identity?.Name ?? "Guest";
+	string userEmail = User.FindFirstValue(ClaimTypes.Email) ?? "";
+	string userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+	string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+	string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+	string initials = string.IsNullOrWhiteSpace(userName)
+	? "OD"
+	: string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpperInvariant(s[0])));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>@ViewData["Title"] - OpsDesk</title>
+
+	<script>
+			(function () {
+				if (localStorage.getItem('opsdesk-theme') === 'dark') {
+					document.documentElement.setAttribute('data-theme', 'dark');
+				}
+			})();
+	</script>
+
+	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+	<style>
+			body {
+				background-color: #f1f5f9;
+				color: #0f172a;
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+				transition: background-color 0.2s ease, color 0.2s ease;
+			}
+
+			html[data-theme="dark"] body {
+				background-color: #0b1120 !important;
+				color: #f1f5f9 !important;
+			}
+
+			.ops-navbar {
+				background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+				border-bottom: 3px solid transparent;
+				border-image: linear-gradient(90deg, #38bdf8, #10b981, #f59e0b) 1;
+				box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+				padding: 0.7rem 0;
+			}
+
+			.ops-brand {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.65rem;
+				color: #f8fafc !important;
+				font-weight: 800;
+				font-size: 1.25rem;
+				letter-spacing: -0.02em;
+				text-decoration: none;
+				transition: transform 0.2s ease;
+			}
+
+				.ops-brand:hover {
+					transform: translateY(-1px);
+				}
+
+			.ops-brand-icon {
+				width: 34px;
+				height: 34px;
+				border-radius: 9px;
+				background: linear-gradient(135deg, #38bdf8 0%, #10b981 100%);
+				color: #0f172a;
+				font-weight: 900;
+				font-size: 0.95rem;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
+			}
+
+			.ops-nav-link {
+				color: #cbd5e1 !important;
+				font-weight: 600;
+				font-size: 0.92rem;
+				padding: 0.48rem 0.95rem !important;
+				border-radius: 8px;
+				transition: all 0.2s ease;
+				position: relative;
+			}
+
+				.ops-nav-link:hover {
+					color: #ffffff !important;
+					background-color: rgba(255, 255, 255, 0.08);
+					transform: translateY(-1px);
+				}
+
+				.ops-nav-link.active {
+					color: #ffffff !important;
+					background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.22));
+					border: 1px solid rgba(56, 189, 248, 0.45);
+					box-shadow: 0 2px 10px rgba(56, 189, 248, 0.15);
+				}
+
+			.ops-theme-btn {
+				background-color: rgba(255, 255, 255, 0.07);
+				border: 1px solid rgba(148, 163, 184, 0.25);
+				border-radius: 999px;
+				width: 36px;
+				height: 36px;
+				color: #f8fafc;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				font-size: 0.95rem;
+				line-height: 1;
+				transition: all 0.2s ease;
+				cursor: pointer;
+			}
+
+				.ops-theme-btn:hover {
+					background-color: rgba(255, 255, 255, 0.13);
+					border-color: #38bdf8;
+				}
+
+			.ops-user-pill {
+				background-color: rgba(255, 255, 255, 0.07);
+				border: 1px solid rgba(148, 163, 184, 0.25);
+				border-radius: 999px;
+				padding: 0.3rem 0.85rem 0.3rem 0.35rem;
+				color: #f8fafc;
+				display: inline-flex;
+				align-items: center;
+				gap: 0.6rem;
+				transition: all 0.2s ease;
+				cursor: pointer;
+			}
+
+				.ops-user-pill:hover {
+					background-color: rgba(255, 255, 255, 0.13);
+					border-color: #38bdf8;
+				}
+
+			.ops-avatar {
+				width: 30px;
+				height: 30px;
+				border-radius: 50%;
+				font-size: 0.78rem;
+				font-weight: 800;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				color: #0f172a;
+			}
+
+			.ops-avatar-admin {
+				background: linear-gradient(135deg, #fbbf24, #f59e0b);
+			}
+
+			.ops-avatar-employee {
+				background: linear-gradient(135deg, #38bdf8, #10b981);
+			}
+
+			.ops-role-chip {
+				font-size: 0.68rem;
+				font-weight: 800;
+				letter-spacing: 0.04em;
+				padding: 0.18rem 0.5rem;
+				border-radius: 6px;
+				text-transform: uppercase;
+			}
+
+			.ops-role-admin {
+				background-color: rgba(245, 158, 11, 0.2);
+				color: #fbbf24;
+				border: 1px solid rgba(251, 191, 36, 0.4);
+			}
+
+			.ops-role-employee {
+				background-color: rgba(56, 189, 248, 0.2);
+				color: #7dd3fc;
+				border: 1px solid rgba(56, 189, 248, 0.4);
+			}
+
+			.ops-dropdown-menu {
+				background-color: #0f172a;
+				border: 1px solid #334155;
+				border-radius: 12px;
+				padding: 0.5rem;
+				min-width: 230px;
+				box-shadow: 0 14px 30px rgba(15, 23, 42, 0.35);
+			}
+
+				.ops-dropdown-menu .dropdown-item {
+					color: #e2e8f0;
+					border-radius: 8px;
+					padding: 0.5rem 0.75rem;
+					font-size: 0.88rem;
+					font-weight: 500;
+					transition: background-color 0.15s ease;
+				}
+
+					.ops-dropdown-menu .dropdown-item:hover {
+						background-color: #1e293b;
+						color: #ffffff;
+					}
+
+			.ops-cta-btn {
+				background: linear-gradient(135deg, #38bdf8 0%, #10b981 100%);
+				color: #0f172a !important;
+				font-weight: 700;
+				font-size: 0.88rem;
+				border: none;
+				border-radius: 8px;
+				padding: 0.45rem 0.95rem;
+				transition: transform 0.2s ease, box-shadow 0.2s ease;
+			}
+
+				.ops-cta-btn:hover {
+					transform: translateY(-1px);
+					box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+				}
+
+			main {
+				flex: 1;
+			}
+
+			.ops-footer {
+				background-color: #0f172a;
+				color: #94a3b8;
+				font-size: 0.85rem;
+				padding: 1rem 0;
+				margin-top: 3rem;
+			}
+
+			/* =========================================================
+						   GLOBAL DARK MODE OVERRIDES (Applies across all pages)
+						   ========================================================= */
+			html[data-theme="dark"] .card,
+			html[data-theme="dark"] .bg-white,
+			html[data-theme="dark"] .bg-light,
+			html[data-theme="dark"] .list-group-item,
+			html[data-theme="dark"] .modal-content,
+			html[data-theme="dark"] main [class*="card"],
+			html[data-theme="dark"] main [class*="panel"],
+			html[data-theme="dark"] main [class*="box"],
+			html[data-theme="dark"] main [class*="surface"],
+			html[data-theme="dark"] main [class*="wrapper"] > div {
+				background-color: #111827 !important;
+				border-color: #1f2937 !important;
+				color: #f1f5f9 !important;
+			}
+
+			html[data-theme="dark"] main [class*="header"],
+			html[data-theme="dark"] main [class*="hero"],
+			html[data-theme="dark"] main [class*="banner"] {
+				background-color: #0f172a !important;
+				border-color: #1e293b !important;
+				color: #f8fafc !important;
+			}
+
+			html[data-theme="dark"] main [class*="tab"]:not(.active),
+			html[data-theme="dark"] .nav-tabs .nav-link:not(.active) {
+				background-color: #0f172a !important;
+				border-color: #334155 !important;
+				color: #94a3b8 !important;
+			}
+
+			html[data-theme="dark"] .table {
+				color: #f1f5f9 !important;
+				--bs-table-bg: transparent;
+				--bs-table-color: #f1f5f9;
+				--bs-table-border-color: #1f2937;
+				--bs-table-hover-bg: #1e293b;
+				--bs-table-hover-color: #f1f5f9;
+			}
+
+				html[data-theme="dark"] .table th,
+				html[data-theme="dark"] .table td,
+				html[data-theme="dark"] .table thead th {
+					background-color: transparent !important;
+					border-color: #1f2937 !important;
+					color: #f1f5f9 !important;
+				}
+
+			html[data-theme="dark"] .form-control,
+			html[data-theme="dark"] .form-select,
+			html[data-theme="dark"] input[type="text"],
+			html[data-theme="dark"] input[type="email"],
+			html[data-theme="dark"] input[type="password"],
+			html[data-theme="dark"] input[type="search"],
+			html[data-theme="dark"] textarea,
+			html[data-theme="dark"] select {
+				background-color: #0f172a !important;
+				border-color: #334155 !important;
+				color: #f1f5f9 !important;
+			}
+
+				html[data-theme="dark"] .form-control::placeholder,
+				html[data-theme="dark"] input::placeholder {
+					color: #64748b !important;
+				}
+
+				html[data-theme="dark"] .form-control:focus,
+				html[data-theme="dark"] .form-select:focus,
+				html[data-theme="dark"] input:focus {
+					border-color: #38bdf8 !important;
+					box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.2) !important;
+				}
+
+			html[data-theme="dark"] .alert-success {
+				background-color: rgba(16, 185, 129, 0.14) !important;
+				border-color: rgba(16, 185, 129, 0.35) !important;
+				color: #6ee7b7 !important;
+			}
+
+			html[data-theme="dark"] .alert-danger {
+				background-color: rgba(239, 68, 68, 0.14) !important;
+				border-color: rgba(239, 68, 68, 0.35) !important;
+				color: #fca5a5 !important;
+			}
+
+			html[data-theme="dark"] .btn-outline-secondary {
+				color: #cbd5e1 !important;
+				border-color: #334155 !important;
+			}
+
+				html[data-theme="dark"] .btn-outline-secondary:hover {
+					background-color: #1e293b !important;
+					color: #ffffff !important;
+				}
+
+			html[data-theme="dark"] .btn-outline-danger {
+				color: #f87171 !important;
+				border-color: rgba(248, 113, 113, 0.4) !important;
+			}
+
+			html[data-theme="dark"] main p,
+			html[data-theme="dark"] main span:not(.ops-role-chip):not(.badge),
+			html[data-theme="dark"] main label,
+			html[data-theme="dark"] main h1,
+			html[data-theme="dark"] main h2,
+			html[data-theme="dark"] main h3,
+			html[data-theme="dark"] main h4,
+			html[data-theme="dark"] main h5,
+			html[data-theme="dark"] main h6,
+			html[data-theme="dark"] .text-dark {
+				color: #f1f5f9 !important;
+			}
+
+			html[data-theme="dark"] .text-muted,
+			html[data-theme="dark"] .text-secondary {
+				color: #94a3b8 !important;
+			}
+
+			html[data-theme="dark"] main a:not(.btn):not(.ops-cta-btn) {
+				color: #38bdf8 !important;
+			}
+	</style>
+</head>
+<body>
+	<header>
+		<nav class="navbar navbar-expand-lg navbar-dark ops-navbar">
+			<div class="container">
+				<a class="ops-brand" asp-controller="@(isAuthenticated ? "Users" : "Account")"
+				   asp-action="@(isAuthenticated ? "Index" : "Login")">
+					<span class="ops-brand-icon">OD</span>
+					<span>OpsDesk</span>
+				</a>
+
+				<button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse"
+						data-bs-target="#opsMainNavbar" aria-controls="opsMainNavbar"
+						aria-expanded="false" aria-label="Toggle navigation">
+					<span class="navbar-toggler-icon"></span>
+				</button>
+
+				<div class="collapse navbar-collapse" id="opsMainNavbar">
+					@if (isAuthenticated)
+					{
+						<ul class="navbar-nav me-auto ms-lg-4 gap-1 my-2 my-lg-0">
+							<li class="nav-item">
+								<a class="nav-link ops-nav-link @(currentController == "Users" && currentAction == "Index" ? "active" : "")"
+								   asp-controller="Users" asp-action="Index">
+									@(isAdmin ? "Employee Directory" : "My Record")
+								</a>
+							</li>
+
+							@if (!string.IsNullOrWhiteSpace(userId))
+							{
+								<li class="nav-item">
+									<a class="nav-link ops-nav-link @(currentController == "Users" && currentAction == "Details" ? "active" : "")"
+									   asp-controller="Users" asp-action="Details" asp-route-id="@userId">
+										My Dashboard
+									</a>
+								</li>
+							}
+
+							@if (isAdmin)
+							{
+								<li class="nav-item">
+									<a class="nav-link ops-nav-link @(currentController == "Users" && currentAction == "Create" ? "active" : "")"
+									   asp-controller="Users" asp-action="Create">
+										+ New Employee
+									</a>
+								</li>
+							}
+						</ul>
+
+						<div class="d-flex align-items-center gap-2 ms-auto">
+							<button type="button" class="ops-theme-btn js-theme-toggle"
+									aria-label="Toggle dark mode" title="Toggle dark mode">
+								<span class="js-theme-icon">🌙</span>
+							</button>
+
+							<div class="dropdown">
+								<button class="ops-user-pill dropdown-toggle" type="button"
+										id="opsUserDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+									<span class="ops-avatar @(isAdmin ? "ops-avatar-admin" : "ops-avatar-employee")">
+										@initials
+									</span>
+									<span class="fw-semibold small d-none d-sm-inline">@userName</span>
+									<span class="ops-role-chip @(isAdmin ? "ops-role-admin" : "ops-role-employee")">
+										@(isAdmin ? "Admin" : "Employee")
+									</span>
+								</button>
+
+								<ul class="dropdown-menu dropdown-menu-end ops-dropdown-menu mt-2"
+									aria-labelledby="opsUserDropdown">
+									<li class="px-3 py-2 border-bottom border-secondary border-opacity-25">
+										<div class="fw-bold text-white small">@userName</div>
+										<div class="text-secondary" style="font-size: 0.78rem;">@userEmail</div>
+									</li>
+									@if (!string.IsNullOrWhiteSpace(userId))
+									{
+										<li class="mt-1">
+											<a class="dropdown-item" asp-controller="Users" asp-action="Details" asp-route-id="@userId">
+												Open My Workspace
+											</a>
+										</li>
+									}
+									<li>
+										<a class="dropdown-item" asp-controller="Users" asp-action="Index">
+											@(isAdmin ? "Manage Staff Directory" : "View My Record")
+										</a>
+									</li>
+									<li><hr class="dropdown-divider border-secondary border-opacity-25" /></li>
+									<li>
+										<form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+											@Html.AntiForgeryToken()
+											<button type="submit" class="dropdown-item text-danger fw-semibold">
+												Sign Out
+											</button>
+										</form>
+									</li>
+								</ul>
+							</div>
+						</div>
+					}
+					else
+					{
+						<ul class="navbar-nav ms-auto align-items-lg-center gap-2 my-2 my-lg-0">
+							<li class="nav-item">
+								<button type="button" class="ops-theme-btn js-theme-toggle"
+										aria-label="Toggle dark mode" title="Toggle dark mode">
+									<span class="js-theme-icon">🌙</span>
+								</button>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link ops-nav-link @(currentAction == "Login" && Context.Request.Query["adminOnly"] != "true" ? "active" : "")"
+								   asp-controller="Account" asp-action="Login" asp-route-adminOnly="false">
+									Member Login
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link ops-nav-link @(currentAction == "Login" && Context.Request.Query["adminOnly"] == "true" ? "active" : "")"
+								   asp-controller="Account" asp-action="Login" asp-route-adminOnly="true">
+									Admin Portal
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="btn ops-cta-btn" asp-controller="Account" asp-action="Register">
+									Create Account
+								</a>
+							</li>
+						</ul>
+					}
+				</div>
+			</div>
+		</nav>
+	</header>
+
+	<main role="main">
+		@RenderBody()
+	</main>
+
+	<footer class="ops-footer">
+		<div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+			<span><strong class="text-white">OpsDesk</strong> — Staff Operations & Deliverable Portal</span>
+			<span>© @DateTime.Now.Year OpsDesk</span>
+		</div>
+	</footer>
+
+	<script src="~/lib/jquery/dist/jquery.min.js"></script>
+	<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="~/js/site.js" asp-append-version="true"></script>
+	<script>
+			document.addEventListener('DOMContentLoaded', function () {
+				const htmlEl = document.documentElement;
+				const toggleButtons = document.querySelectorAll('.js-theme-toggle');
+				const themeIcons = document.querySelectorAll('.js-theme-icon');
+
+				function syncIcons(theme) {
+					themeIcons.forEach(function (icon) {
+						icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+					});
+				}
+
+				syncIcons(htmlEl.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+
+				toggleButtons.forEach(function (btn) {
+					btn.addEventListener('click', function () {
+						const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+						const nextTheme = isDark ? 'light' : 'dark';
+
+						if (nextTheme === 'dark') {
+							htmlEl.setAttribute('data-theme', 'dark');
+						} else {
+							htmlEl.removeAttribute('data-theme');
+						}
+
+						localStorage.setItem('opsdesk-theme', nextTheme);
+						syncIcons(nextTheme);
+					});
+				});
+			});
+	</script>
+	@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
