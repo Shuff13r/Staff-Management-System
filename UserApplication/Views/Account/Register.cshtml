@@ -1,4 +1,4 @@
-﻿@{
+@{
 	ViewData["Title"] = "OpsDesk — Create Account";
 	bool isFirstAccount = ViewBag.IsFirstAccount == true;
 }
@@ -85,6 +85,16 @@
 				<label class="form-label fw-semibold small">Confirm Password</label>
 				<input type="password" name="confirmPassword" class="form-control" required placeholder="Repeat password" />
 			</div>
+
+			@if (!isFirstAccount)
+			{
+				<div class="mb-3">
+					<label class="form-label fw-semibold small">
+						Admin Invite Code <span class="text-muted fw-normal">(Optional)</span>
+					</label>
+					<input type="password" name="adminInviteCode" class="form-control" placeholder="Leave blank for Employee access" />
+				</div>
+			}
 
 			<button type="submit" class="btn ops-btn-navy w-100 py-2 fw-semibold">
 				Create Account
