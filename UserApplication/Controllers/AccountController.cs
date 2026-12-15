@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,11 +12,16 @@ namespace UserApplication.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IPasswordHasher<User> _passwordHasher;
+        private readonly IConfiguration _configuration;
 
-        public AccountController(ApplicationDbContext context, IPasswordHasher<User> passwordHasher)
+        public AccountController(
+            ApplicationDbContext context,
+            IPasswordHasher<User> passwordHasher,
+            IConfiguration configuration)
         {
             _context = context;
             _passwordHasher = passwordHasher;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -40,7 +45,7 @@ namespace UserApplication.Controllers
 
             string cleanEmail = email.Trim().ToLower();
             var user = await _context.Users
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
 
             if (user == null || !VerifyAndUpgradePassword(user, password))
             {
@@ -49,8 +54,8 @@ namespace UserApplication.Controllers
             }
 
             string normalizedRole = string.Equals(user.Role?.Trim(), "Admin", StringComparison.OrdinalIgnoreCase)
-            ? "Admin"
-            : "Employee";
+                ? "Admin"
+                : "Employee";
 
             if (string.IsNullOrWhiteSpace(user.Role) || user.Role != normalizedRole)
             {
@@ -80,7 +85,12 @@ namespace UserApplication.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(string name, string email, string password, string confirmPassword)
+        public async Task<IActionResult> Register(
+            string name,
+            string email,
+            string password,
+            string confirmPassword,
+            string? adminInviteCode)
         {
             bool hasAnyAdmin = await _context.Users.AnyAsync(u => u.Role == "Admin");
             ViewBag.IsFirstAccount = !hasAnyAdmin;
@@ -111,7 +121,24 @@ namespace UserApplication.Controllers
                 return View();
             }
 
-            string assignedRole = !hasAnyAdmin ? "Admin" : "Employee";
+            string? configuredCode = _configuration["RegistrationSettings:AdminInviteCode"];
+            bool hasValidInviteCode = false;
+
+            if (!string.IsNullOrWhiteSpace(adminInviteCode))
+            {
+                if (!string.IsNullOrWhiteSpace(configuredCode) &&
+                    string.Equals(adminInviteCode.Trim(), configuredCode, StringComparison.Ordinal))
+                {
+                    hasValidInviteCode = true;
+                }
+                else
+                {
+                    ViewBag.Error = "Invalid Admin invite code. Leave the field blank to register as an Employee.";
+                    return View();
+                }
+            }
+
+            string assignedRole = (!hasAnyAdmin || hasValidInviteCode) ? "Admin" : "Employee";
 
             var newUser = new User
             {
@@ -177,17 +204,17 @@ namespace UserApplication.Controllers
         private async Task SignInUserAsync(User user, string role)
         {
             var claims = new List<Claim>
-{
-new Claim(ClaimTypes.NameIdentifier, user.Id),
-new Claim(ClaimTypes.Name, user.Name),
-new Claim(ClaimTypes.Email, user.Email),
-new Claim(ClaimTypes.Role, role)
-};
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim(ClaimTypes.Name, user.Name),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Role, role)
+            };
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity));
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity));
         }
     }
 }
