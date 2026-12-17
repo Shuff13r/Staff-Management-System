@@ -101,9 +101,10 @@ namespace UserApplication.Controllers
                 return View();
             }
 
-            if (password.Length < 6)
+            string? passwordError = ValidatePasswordStrength(password);
+            if (passwordError != null)
             {
-                ViewBag.Error = "Password must be at least 6 characters long.";
+                ViewBag.Error = passwordError;
                 return View();
             }
 
@@ -201,6 +202,36 @@ namespace UserApplication.Controllers
             return false;
         }
 
+        private string? ValidatePasswordStrength(string password)
+        {
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            {
+                return "Password must be at least 8 characters long.";
+            }
+
+            if (!password.Any(char.IsUpper))
+            {
+                return "Password must contain at least one uppercase letter.";
+            }
+
+            if (!password.Any(char.IsLower))
+            {
+                return "Password must contain at least one lowercase letter.";
+            }
+
+            if (!password.Any(char.IsDigit))
+            {
+                return "Password must contain at least one number.";
+            }
+
+            if (!password.Any(c => !char.IsLetterOrDigit(c)))
+            {
+                return "Password must contain at least one special character (e.g., !@#$%^&*).";
+            }
+
+            return null;
+        }
+
         private async Task SignInUserAsync(User user, string role)
         {
             var claims = new List<Claim>
@@ -216,5 +247,7 @@ namespace UserApplication.Controllers
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 new ClaimsPrincipal(identity));
         }
+
+
     }
 }
